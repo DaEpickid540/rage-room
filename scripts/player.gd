@@ -1,118 +1,111 @@
 extends CharacterBody3D
 
-const SPEED := 5.0
-const MOUSE_SENSITIVITY := 0.0015
-const THROW_FORCE := 12.0
-const PICKUP_DISTANCE := 2.2
-const REACH_DISTANCE := 3.5
+## First-person controller. Mouse look + WASD while the mouse is captured;
+## pressing E (or Esc) opens the item sidebar, releases the mouse, and
+## suspends movement/tool input so clicking UI doesn't also swing the bat.
 
-var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var pause_layer: CanvasLayer = null
-var held_object: RigidBody3D = null
-var weapon_manager: Node = null
+const SPEED := 4.5
+const JUMP_VELOCITY := 4.5
+const MOUSE_SENSITIVITY := 0.0025
+const PITCH_LIMIT := deg_to_rad(85.0)
 
-@onready var camera: Camera3D = $Camera3D
-@onready var weapon_holder: Node3D = $Camera3D/WeaponHolder
-@onready var attack_ray: RayCast3D = $Camera3D/RayCast3D
-@onready var interact_ray: RayCast3D = $Camera3D/InteractRay
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var tool_socket: Node3D = $Head/Camera3D/ToolSocket
 
-signal weapon_changed(weapon_name: String)
-signal attack_performed(weapon_name: String)
+var menu_open := false
+var current_tool: Node = null
+var _current_tool_id := ""
+
+var _tool_scenes := {
+	"bat": preload("res://scenes/tools/Bat.tscn"),
+	"flamethrower": preload("res://scenes/tools/Flamethrower.tscn"),
+	"dynamite": preload("res://scenes/tools/Dynamite.tscn"),
+}
+const TOOL_ORDER := ["bat", "flamethrower", "dynamite"]
 
 func _ready() -> void:
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	_spawn_weapon_manager()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Events.tool_selected.connect(_equip_tool)
+	_equip_tool(TOOL_ORDER[0])
 
-func _spawn_weapon_manager() -> void:
-	var wm_script := load("res://scripts/weapons/weapon_manager.gd")
-	weapon_manager = Node3D.new()
-	weapon_manager.name = "WeaponManager"
-	weapon_manager.set_script(wm_script)
-	weapon_holder.add_child(weapon_manager)
-	weapon_manager.set_holder(weapon_holder, camera, attack_ray)
-	weapon_changed.connect(func(n): pass)
-
-func set_pause_layer(pl: CanvasLayer) -> void:
-	pause_layer = pl
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not menu_open:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
-		camera.rotate_x(-event.relative.y * MOUSE_SENSITIVITY)
-		camera.rotation.x = clamp(camera.rotation.x, -PI / 2.0 + 0.05, PI / 2.0 - 0.05)
+		head.rotate_x(-event.relative.y * MOUSE_SENSITIVITY)
+		head.rotation.x = clamp(head.rotation.x, -PITCH_LIMIT, PITCH_LIMIT)
 
-	if Input.is_action_just_pressed("pause"):
-		_toggle_pause()
+	if event.is_action_pressed("toggle_menu") or event.is_action_pressed("ui_cancel"):
+		_set_menu_open(not menu_open)
+		return
 
-	if Input.is_action_just_pressed("pickup"):
-		_handle_pickup()
+	if menu_open:
+		return
 
-	if weapon_manager and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		if Input.is_action_just_pressed("scroll_up"):
-			weapon_manager.cycle_weapon(-1)
-		elif Input.is_action_just_pressed("scroll_down"):
-			weapon_manager.cycle_weapon(1)
-		elif Input.is_action_just_pressed("weapon_1"):
-			weapon_manager.select_weapon(0)
-		elif Input.is_action_just_pressed("weapon_2"):
-			weapon_manager.select_weapon(1)
-		elif Input.is_action_just_pressed("weapon_3"):
-			weapon_manager.select_weapon(2)
+	if event.is_action_pressed("reset_room"):
+		Events.reset_room_requested.emit()
+	elif event.is_action_pressed("hotbar_1"):
+		_equip_tool(TOOL_ORDER[0])
+	elif event.is_action_pressed("hotbar_2"):
+		_equip_tool(TOOL_ORDER[1])
+	elif event.is_action_pressed("hotbar_3"):
+		_equip_tool(TOOL_ORDER[2])
+	elif event.is_action_pressed("use_tool") and current_tool and current_tool.has_method("primary_use"):
+		current_tool.primary_use()
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
-		velocity.y -= gravity * delta
+		velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") as float * delta
 
-	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if menu_open:
+		velocity.x = move_toward(velocity.x, 0.0, SPEED)
+		velocity.z = move_toward(velocity.z, 0.0, SPEED)
+		move_and_slide()
+		return
+
+	if Input.is_action_just_pressed("jump") and is_on_floor():
+		velocity.y = JUMP_VELOCITY
+
+	var input_dir := Vector2.ZERO
+	if Input.is_action_pressed("move_forward"):
+		input_dir.y -= 1.0
+	if Input.is_action_pressed("move_back"):
+		input_dir.y += 1.0
+	if Input.is_action_pressed("move_left"):
+		input_dir.x -= 1.0
+	if Input.is_action_pressed("move_right"):
+		input_dir.x += 1.0
+	input_dir = input_dir.normalized()
+
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-
-	if direction.length() > 0.1:
+	if direction.length() > 0.01:
 		velocity.x = direction.x * SPEED
 		velocity.z = direction.z * SPEED
 	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
-		velocity.z = move_toward(velocity.z, 0, SPEED)
+		velocity.x = move_toward(velocity.x, 0.0, SPEED)
+		velocity.z = move_toward(velocity.z, 0.0, SPEED)
+
+	if current_tool and current_tool.has_method("held_use"):
+		current_tool.held_use(delta, Input.is_action_pressed("use_tool"))
 
 	move_and_slide()
 
-	# Update held object position
-	if held_object:
-		var target := camera.global_position + (-camera.global_transform.basis.z * 1.5)
-		held_object.linear_velocity = (target - held_object.global_position) * 15.0
-		held_object.angular_velocity = Vector3.ZERO
+func _set_menu_open(value: bool) -> void:
+	menu_open = value
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if menu_open else Input.MOUSE_MODE_CAPTURED
+	Events.sidebar_toggled.emit(menu_open)
 
-	# Weapon attack
-	if Input.is_action_pressed("attack") and weapon_manager and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		weapon_manager.try_attack()
-	if Input.is_action_just_released("attack") and weapon_manager:
-		weapon_manager.release_attack()
-
-func _handle_pickup() -> void:
-	if held_object:
-		# Throw
-		held_object.gravity_scale = 1.0
-		held_object.freeze = false
-		var throw_dir := -camera.global_transform.basis.z
-		held_object.apply_central_impulse(throw_dir * THROW_FORCE)
-		held_object.apply_torque_impulse(Vector3(randf_range(-5, 5), randf_range(-5, 5), randf_range(-5, 5)))
-		held_object = null
+func _equip_tool(tool_id: String) -> void:
+	if tool_id == _current_tool_id or not _tool_scenes.has(tool_id):
 		return
-
-	interact_ray.force_raycast_update()
-	if interact_ray.is_colliding():
-		var col := interact_ray.get_collider()
-		if col is RigidBody3D and col.has_method("get_mass_category"):
-			if col.get_mass_category() == "light":
-				held_object = col
-				col.gravity_scale = 0.0
-
-func _toggle_pause() -> void:
-	if pause_layer == null:
-		return
-	var is_paused := !pause_layer.visible
-	pause_layer.visible = is_paused
-	get_tree().paused = is_paused
-	if is_paused:
-		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	else:
-		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if current_tool:
+		if current_tool.has_method("unequip"):
+			current_tool.unequip()
+		current_tool.queue_free()
+	var scene: PackedScene = _tool_scenes[tool_id]
+	current_tool = scene.instantiate()
+	tool_socket.add_child(current_tool)
+	if current_tool.has_method("equip"):
+		current_tool.equip(camera)
+	_current_tool_id = tool_id
+	Events.tool_changed.emit(tool_id)

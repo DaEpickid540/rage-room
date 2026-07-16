@@ -1,17 +1,21 @@
-# Godot 4 specific ignores
+# Godot 4+ specific ignores
 .godot/
-*.translation
+.import/
 export.cfg
-export_presets.cfg
+export_credentials.cfg
 
-# Mono-specific ignores
-.mono/
-data_*/
-mono_crash.*.json
+# Exported builds
+/build/
 
-# System files
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+.firebaserc.local
+
+# Node (for firebase-tools if installed locally)
+node_modules/
+
+# OS/editor cruft
 .DS_Store
-Thumbs.db
-
-# Godot temp files
-*.tmp
+*.swp

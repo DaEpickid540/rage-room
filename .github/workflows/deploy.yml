@@ -1,0 +1,44 @@
+name: Build and Deploy to Firebase Hosting
+
+# NOTE: this workflow was written but never run against a real Godot CLI or
+# Firebase project -- see README.md "Known unknowns". Before relying on it:
+#  1. Add a FIREBASE_SERVICE_ACCOUNT_RAGE_866A0 repo secret (Firebase console
+#     > Project Settings > Service Accounts > Generate new private key).
+#  2. Confirm the Godot version below matches what export_presets.cfg / your
+#     project actually needs.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Export Web build
+        run: |
+          mkdir -p build/web
+          godot --headless --export-release "Web" build/web/index.html
+
+      - name: Inject Firebase Analytics snippet
+        run: |
+          cp web/firebase-init.js build/web/firebase-init.js
+          sed -i 's#</head>#<script type="module" src="firebase-init.js"></script></head>#' build/web/index.html
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: "${{ secrets.GITHUB_TOKEN }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_RAGE_866A0 }}"
+          projectId: rage-866a0
+          channelId: live
