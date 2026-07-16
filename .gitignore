@@ -1,0 +1,21 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+
+# Exported builds
+/build/
+
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+.firebaserc.local
+
+# Node (for firebase-tools if installed locally)
+node_modules/
+
+# OS/editor cruft
+.DS_Store
+*.swp
