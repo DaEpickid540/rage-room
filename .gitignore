@@ -3,6 +3,8 @@
 .import/
 export.cfg
 export_credentials.cfg
+*.uid
+*.import
 
 # Exported builds
 /build/
