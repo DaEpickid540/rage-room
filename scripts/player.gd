@@ -3,6 +3,19 @@ extends CharacterBody3D
 ## First-person controller. Mouse look + WASD while the mouse is captured;
 ## pressing E (or Esc) opens the item sidebar, releases the mouse, and
 ## suspends movement/tool input so clicking UI doesn't also swing a weapon.
+##
+## Browser quirks this has to work around (native builds are unaffected):
+## - Pointer lock can only be entered from a user gesture, so we can't just
+##   capture the mouse in _ready() on web -- the request silently fails
+##   until the player clicks the canvas. We start visible and capture on
+##   the first click instead.
+## - When the mouse is captured, the browser itself intercepts Esc to force
+##   pointer-lock exit before the page ever sees a key event, so our
+##   "ui_cancel" action never fires. That desyncs Input.mouse_mode (now
+##   VISIBLE) from menu_open (still false) -- the player would be left with
+##   a free cursor but no menu and frozen-looking gameplay. We poll for that
+##   desync every frame and open the menu to match, which is what actually
+##   makes Esc leave the game in a browser.
 
 const SPEED := 4.5
 const JUMP_VELOCITY := 4.5
@@ -30,7 +43,8 @@ var _tool_scenes := {
 const TOOL_ORDER := ["sledgehammer", "flamethrower", "blade"]
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	menu_open = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Events.tool_selected.connect(_equip_tool)
 	Events.camera_kick_requested.connect(_on_camera_kick_requested)
 	_equip_tool(TOOL_ORDER[0])
@@ -38,6 +52,12 @@ func _ready() -> void:
 func _on_camera_kick_requested(strength: float) -> void:
 	_kick_pitch -= strength
 	_shake_trauma = clamp(_shake_trauma + strength * 6.0, 0.0, 1.0)
+
+func _process(_delta: float) -> void:
+	# Browser-initiated pointer-lock exit (Esc) never reaches us as a key
+	# event, so catch the mode change here instead of in _unhandled_input.
+	if not menu_open and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_set_menu_open(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not menu_open:
@@ -50,6 +70,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if menu_open:
+		# A click while the menu is open re-requests pointer lock (needed on
+		# web, where entering capture mode requires a user gesture). Clicks
+		# on the sidebar/hotbar itself are consumed by those Controls and
+		# never reach _unhandled_input, so any click that gets here is a
+		# click on the 3D view -- i.e. "resume playing".
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_set_menu_open(false)
 		return
 
 	if event.is_action_pressed("reset_room"):

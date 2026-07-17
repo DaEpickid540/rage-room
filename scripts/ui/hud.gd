@@ -39,7 +39,10 @@ func _ready() -> void:
 	image_importer.image_ready.connect(_on_image_ready)
 	image_importer.import_failed.connect(_on_image_import_failed)
 
-	sidebar_panel.visible = false
+	# Player starts with its menu open and mouse visible (see player.gd) so
+	# entering play requires an actual click/E press -- necessary on web,
+	# where pointer lock can only be requested from a user gesture.
+	_on_sidebar_toggled(true)
 	_on_tool_changed(TOOL_ORDER[0])
 
 func _build_sidebar() -> void:
