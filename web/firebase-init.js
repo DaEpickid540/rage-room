@@ -6,13 +6,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/fireba
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyB5f2nBlBt5FiCSM5x3riCvTvdMJ7WHZ4o",
-  authDomain: "rage-866a0.firebaseapp.com",
-  projectId: "rage-866a0",
-  storageBucket: "rage-866a0.firebasestorage.app",
-  messagingSenderId: "201519986899",
-  appId: "1:201519986899:web:9061e1e204a9ee66853c26",
-  measurementId: "G-W6YSS9HGNR"
+  apiKey: "AIzaSyDoZTc3Vftb_ZEDtGRBMgxlJiqT-5B-URA",
+  authDomain: "game-suite-5d189.firebaseapp.com",
+  projectId: "game-suite-5d189",
+  storageBucket: "game-suite-5d189.firebasestorage.app",
+  messagingSenderId: "130023825617",
+  appId: "1:130023825617:web:a80707bcdc506f41cd25f0",
+  measurementId: "G-Q7RMZ6Y6J3"
 };
 
 const app = initializeApp(firebaseConfig);
