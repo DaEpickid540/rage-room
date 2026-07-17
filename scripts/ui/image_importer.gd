@@ -2,8 +2,10 @@ class_name ImageImporter
 extends Node
 
 ## Lets the player bring their own picture into the room as a destructible
-## "poster" object. Two code paths:
+## picture-frame object. Three code paths:
 ##  - Desktop/editor: a normal FileDialog reading straight off disk.
+##  - Desktop/editor: OS-level drag-and-drop of an image file onto the game
+##    window (Window.files_dropped), same decode path as the FileDialog.
 ##  - Web export: browsers sandbox file access, so we open a hidden HTML
 ##    <input type="file">, read it with FileReader in JS, and hand the raw
 ##    bytes back to GDScript through JavaScriptBridge. This path can only be
@@ -24,11 +26,20 @@ func _ready() -> void:
 	file_dialog.filters = PackedStringArray([filter])
 	file_dialog.file_selected.connect(_on_native_file_selected)
 
+	# OS-level drag-and-drop onto the game window, desktop only -- browsers
+	# don't deliver files_dropped, they'd need their own JS drop-zone handler.
+	if not OS.has_feature("web"):
+		get_window().files_dropped.connect(_on_files_dropped)
+
 func start_import() -> void:
 	if OS.has_feature("web"):
 		_start_web_import()
 	else:
 		file_dialog.popup_centered_ratio(0.6)
+
+func _on_files_dropped(files: PackedStringArray) -> void:
+	if not files.is_empty():
+		_on_native_file_selected(files[0])
 
 func _on_native_file_selected(path: String) -> void:
 	var bytes := FileAccess.get_file_as_bytes(path)

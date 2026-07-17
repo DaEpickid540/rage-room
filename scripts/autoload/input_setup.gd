@@ -13,10 +13,13 @@ func _ready() -> void:
 	_add_key_action("jump", KEY_SPACE)
 	_add_key_action("toggle_menu", KEY_E)
 	_add_key_action("reset_room", KEY_R)
+	_add_key_action("toggle_dark_mode", KEY_L)
 	_add_key_action("hotbar_1", KEY_1)
 	_add_key_action("hotbar_2", KEY_2)
 	_add_key_action("hotbar_3", KEY_3)
 	_add_mouse_button_action("use_tool", MOUSE_BUTTON_LEFT)
+	_add_mouse_button_action("weapon_next", MOUSE_BUTTON_WHEEL_DOWN)
+	_add_mouse_button_action("weapon_prev", MOUSE_BUTTON_WHEEL_UP)
 
 func _add_key_action(action: String, physical_keycode: Key, deadzone: float = 0.5) -> void:
 	if InputMap.has_action(action):

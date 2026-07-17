@@ -1,5 +1,15 @@
 {
   "projects": {
-    "default": "rage-866a0"
-  }
+    "default": "game-suite-5d189"
+  },
+  "targets": {
+    "game-suite-5d189": {
+      "hosting": {
+        "rageroom": [
+          "rage-room"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
