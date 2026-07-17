@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "target": "rageroom",
     "public": "build/web",
     "ignore": [
       "firebase.json",

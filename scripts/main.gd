@@ -17,6 +17,11 @@ func _on_spawn_item_requested(def: ItemDef) -> void:
 	room.spawned_objects.add_child(obj)
 	obj.global_position = room.room_center_above_floor()
 	obj.setup(def)
+	obj.destroyed.connect(_on_object_destroyed)
+	Sfx.play_spawn(obj.global_position)
+
+func _on_object_destroyed(item_id: String) -> void:
+	Events.item_destroyed.emit(item_id)
 
 func _on_reset_room_requested() -> void:
 	room.clear_spawned()

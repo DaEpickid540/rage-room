@@ -8,12 +8,16 @@
 
 config_version=5
 
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [application]
 
 config/name="Rage Room"
 config/description="A physics-based rage room. Destroy everything with a bat, a flamethrower, or dynamite."
 run/main_scene="res://scenes/Main.tscn"
-config/features=PackedStringArray("4.3")
+config/features=PackedStringArray("4.6")
 config/icon="res://icon.svg"
 
 [autoload]
@@ -21,6 +25,7 @@ config/icon="res://icon.svg"
 InputSetup="*res://scripts/autoload/input_setup.gd"
 Events="*res://scripts/autoload/game_events.gd"
 Items="*res://scripts/autoload/item_database.gd"
+Sfx="*res://scripts/autoload/sfx.gd"
 
 [display]
 
@@ -28,13 +33,6 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
-mouse_cursor/custom_image=""
-
-[physics]
-
-common/physics_ticks_per_second=60
-3d/default_gravity=9.8
 
 [rendering]
 

@@ -6,9 +6,9 @@ extends RigidBody3D
 ## itself up.
 
 const FUSE_TIME := 2.5
-const EXPLOSION_RADIUS := 3.5
-const EXPLOSION_DAMAGE := 260.0
-const EXPLOSION_FORCE := 14.0
+const EXPLOSION_RADIUS := 2.8
+const EXPLOSION_DAMAGE := 150.0
+const EXPLOSION_FORCE := 18.0
 
 @onready var mesh_instance: MeshInstance3D = $Mesh
 @onready var collision_shape: CollisionShape3D = $Collision
@@ -77,6 +77,8 @@ func _explode() -> void:
 	freeze = true
 	light.light_energy = 6.0
 	explosion_particles.emitting = true
+	Events.camera_kick_requested.emit(0.05)
+	Sfx.play_explosion(global_position)
 
 	var space_state := get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -94,10 +96,14 @@ func _explode() -> void:
 		var to_target: Vector3 = collider.global_position - global_position
 		var dist := to_target.length()
 		var falloff: float = clamp(1.0 - dist / EXPLOSION_RADIUS, 0.0, 1.0)
+		# Impulse stays linear (still shoves distant items), but damage drops off
+		# much faster with distance so a blast only breaks what's near its core
+		# instead of gibbing everything in a big cluster.
+		var damage_falloff := falloff * falloff
 		var dir := to_target.normalized() if dist > 0.01 else Vector3.UP
 		var impulse := dir * EXPLOSION_FORCE * falloff + Vector3.UP * (EXPLOSION_FORCE * 0.3 * falloff)
 		if collider is Destructible:
-			collider.apply_hit(EXPLOSION_DAMAGE * falloff, impulse, collider.global_position, true)
+			collider.apply_hit(EXPLOSION_DAMAGE * damage_falloff, impulse, collider.global_position, true)
 		elif collider is RigidBody3D:
 			collider.apply_central_impulse(impulse)
 

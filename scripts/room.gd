@@ -14,8 +14,16 @@ const FLOOR_GROUT_COLOR := Color(0.3, 0.29, 0.27)
 const WALL_TILE_COLOR := Color(0.93, 0.93, 0.91)
 const WALL_GROUT_COLOR := Color(0.72, 0.72, 0.7)
 
+const DARK_TRANSITION_TIME := 0.6
+
 var spawned_objects: Node3D
 var spawned_debris: Node3D
+
+var _environment: Environment
+var _sun_light: DirectionalLight3D
+var _fill_light: OmniLight3D
+var _is_dark_mode := false
+var _light_tween: Tween
 
 func _ready() -> void:
 	_build_lighting()
@@ -23,6 +31,33 @@ func _ready() -> void:
 	_build_walls()
 	_build_ceiling()
 	_build_containers()
+	Events.dark_mode_toggle_requested.connect(_on_dark_mode_toggle_requested)
+
+func _on_dark_mode_toggle_requested() -> void:
+	_is_dark_mode = not _is_dark_mode
+	_apply_lighting_mode()
+	Events.dark_mode_changed.emit(_is_dark_mode)
+
+## Dims the room lights (rather than repainting the tiles) so fire, muzzle
+## glow and explosions become the main light sources -- fits a "rage room at
+## night" mood without needing a second set of materials.
+func _apply_lighting_mode() -> void:
+	if _light_tween:
+		_light_tween.kill()
+	_light_tween = create_tween()
+	_light_tween.set_parallel(true)
+
+	var bg_color := Color(0.008, 0.008, 0.012) if _is_dark_mode else Color(0.05, 0.05, 0.06)
+	var ambient_color := Color(0.12, 0.12, 0.16) if _is_dark_mode else Color(0.75, 0.75, 0.8)
+	var ambient_energy := 0.12 if _is_dark_mode else 0.9
+	var sun_energy := 0.12 if _is_dark_mode else 1.1
+	var fill_energy := 0.15 if _is_dark_mode else 2.0
+
+	_light_tween.tween_property(_environment, "background_color", bg_color, DARK_TRANSITION_TIME)
+	_light_tween.tween_property(_environment, "ambient_light_color", ambient_color, DARK_TRANSITION_TIME)
+	_light_tween.tween_property(_environment, "ambient_light_energy", ambient_energy, DARK_TRANSITION_TIME)
+	_light_tween.tween_property(_sun_light, "light_energy", sun_energy, DARK_TRANSITION_TIME)
+	_light_tween.tween_property(_fill_light, "light_energy", fill_energy, DARK_TRANSITION_TIME)
 
 func room_center_above_floor(height: float = 1.5) -> Vector3:
 	var x := randf_range(-ROOM_WIDTH * 0.3, ROOM_WIDTH * 0.3)
@@ -45,29 +80,29 @@ func _build_containers() -> void:
 	add_child(spawned_debris)
 
 func _build_lighting() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.05, 0.06)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.75, 0.8)
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_environment = Environment.new()
+	_environment.background_mode = Environment.BG_COLOR
+	_environment.background_color = Color(0.05, 0.05, 0.06)
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_environment.ambient_light_color = Color(0.75, 0.75, 0.8)
+	_environment.ambient_light_energy = 0.9
+	_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 
 	var world_env := WorldEnvironment.new()
-	world_env.environment = env
+	world_env.environment = _environment
 	add_child(world_env)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 1.1
-	sun.shadow_enabled = true
-	add_child(sun)
+	_sun_light = DirectionalLight3D.new()
+	_sun_light.rotation_degrees = Vector3(-55, -35, 0)
+	_sun_light.light_energy = 1.1
+	_sun_light.shadow_enabled = true
+	add_child(_sun_light)
 
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, WALL_HEIGHT - 0.3, 0)
-	fill.light_energy = 2.0
-	fill.omni_range = ROOM_WIDTH
-	add_child(fill)
+	_fill_light = OmniLight3D.new()
+	_fill_light.position = Vector3(0, WALL_HEIGHT - 0.3, 0)
+	_fill_light.light_energy = 2.0
+	_fill_light.omni_range = ROOM_WIDTH
+	add_child(_fill_light)
 
 func _make_tile_material(surface_size: Vector2, tile_size: float, tile_color: Color, grout_color: Color, grout_width: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()

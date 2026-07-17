@@ -7,6 +7,19 @@ extends Node3D
 
 var camera: Camera3D
 
+var _sway_elapsed := 0.0
+
+## Subtle idle bob/sway so held tools never look perfectly static. Call once
+## per frame from each tool's _process(). Drives this node's own
+## position/rotation directly since tools sit at a fixed local offset inside
+## Player's ToolSocket and don't use position/rotation for anything else.
+func apply_idle_sway(delta: float, intensity: float = 1.0) -> void:
+	_sway_elapsed += delta
+	var bob := sin(_sway_elapsed * 1.8) * 0.01
+	var sway := sin(_sway_elapsed * 0.9) * 0.006
+	position = Vector3(sway, bob, 0.0) * intensity
+	rotation = Vector3(0.0, sway * 0.4, bob * 0.3) * intensity
+
 func equip(p_camera: Camera3D) -> void:
 	camera = p_camera
 

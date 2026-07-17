@@ -33,6 +33,10 @@ func _ready() -> void:
 	_material.albedo_color = Color(0.6, 0.6, 0.6)
 	mesh_instance.set_surface_override_material(0, _material)
 
+	mesh_instance.scale = Vector3.ZERO
+	var pop_tween := create_tween()
+	pop_tween.tween_property(mesh_instance, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func setup(color: Color) -> void:
 	_material.albedo_color = color
 

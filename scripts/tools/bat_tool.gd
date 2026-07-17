@@ -4,9 +4,10 @@ extends ToolBase
 ## Melee weapon: swing on click, knock back + damage anything within reach.
 
 const DAMAGE := 45.0
-const FORCE := 7.0
-const RANGE := 2.0
-const HIT_RADIUS := 0.5
+const FORCE := 10.0
+const RANGE := 2.2
+const HIT_RADIUS := 0.65
+const HIT_STEPS := 3
 const COOLDOWN := 0.45
 const SWING_TIME := 0.22
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _cooldown_left > 0.0:
 		_cooldown_left -= delta
+	apply_idle_sway(delta)
 
 func primary_use() -> void:
 	if _cooldown_left > 0.0 or not camera:
@@ -45,15 +47,30 @@ func _swing() -> void:
 		_swing_tween.kill()
 	bat_mesh.rotation_degrees.x = 0.0
 	_swing_tween = create_tween()
-	_swing_tween.tween_property(bat_mesh, "rotation_degrees:x", -70.0, SWING_TIME * 0.4)
-	_swing_tween.tween_property(bat_mesh, "rotation_degrees:x", 0.0, SWING_TIME * 0.6)
+	_swing_tween.tween_property(bat_mesh, "rotation_degrees:x", 18.0, SWING_TIME * 0.15).set_trans(Tween.TRANS_SINE)
+	_swing_tween.tween_property(bat_mesh, "rotation_degrees:x", -78.0, SWING_TIME * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_swing_tween.tween_property(bat_mesh, "rotation_degrees:x", 6.0, SWING_TIME * 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_swing_tween.tween_property(bat_mesh, "rotation_degrees:x", 0.0, SWING_TIME * 0.2)
 
+## Samples several points along the swing range instead of one fixed spot --
+## a single-point check made the bat feel like it never connected unless the
+## target sat at exactly the right distance.
 func _apply_hit() -> void:
 	var origin := camera.global_position
 	var forward := -camera.global_transform.basis.z
 	var hit_point := origin + forward * RANGE
-	var bodies := _find_bodies_in_sphere(hit_point, HIT_RADIUS)
-	for body in bodies:
-		if body is Destructible:
-			var impulse := forward * FORCE + Vector3.UP * (FORCE * 0.15)
-			body.apply_hit(DAMAGE, impulse, hit_point, true)
+	var hit_bodies := {}
+	for step in range(1, HIT_STEPS + 1):
+		var t := float(step) / float(HIT_STEPS)
+		var point := origin + forward * (RANGE * t)
+		for body in _find_bodies_in_sphere(point, HIT_RADIUS):
+			if body is Destructible:
+				hit_bodies[body] = true
+
+	var hit_something := false
+	for body in hit_bodies:
+		var impulse := forward * FORCE + Vector3.UP * (FORCE * 0.15)
+		body.apply_hit(DAMAGE, impulse, hit_point, true)
+		hit_something = true
+	if hit_something:
+		Events.camera_kick_requested.emit(0.035)
