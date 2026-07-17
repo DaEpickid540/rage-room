@@ -26,7 +26,7 @@ func equip(p_camera: Camera3D) -> void:
 func unequip() -> void:
 	pass
 
-## Single click / tap action (bat swing, throw dynamite).
+## Single click / tap action (sledgehammer swing, blade slice).
 func primary_use() -> void:
 	pass
 

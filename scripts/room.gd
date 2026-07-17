@@ -64,6 +64,15 @@ func room_center_above_floor(height: float = 1.5) -> Vector3:
 	var z := randf_range(-ROOM_DEPTH * 0.3, ROOM_DEPTH * 0.3)
 	return Vector3(x, height, z)
 
+## Wider spread than room_center_above_floor(), for scattering furniture
+## across the whole floor at level start rather than dropping everything
+## near the middle. Keeps a wall margin so nothing spawns clipped into a wall.
+func scatter_position(height: float = 0.6) -> Vector3:
+	var margin := 1.3
+	var x := randf_range(-ROOM_WIDTH * 0.5 + margin, ROOM_WIDTH * 0.5 - margin)
+	var z := randf_range(-ROOM_DEPTH * 0.5 + margin, ROOM_DEPTH * 0.5 - margin)
+	return Vector3(x, height, z)
+
 func clear_spawned() -> void:
 	for child in spawned_objects.get_children():
 		child.queue_free()

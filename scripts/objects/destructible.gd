@@ -120,6 +120,9 @@ func _build_collision_shape(def: ItemDef) -> void:
 func _build_visual(def: ItemDef) -> void:
 	mesh_instance.hide()
 	mesh_instance.mesh = null
+	if def.mesh_type == ItemDef.MeshType.PLANE and def.custom_texture:
+		_build_picture_frame(def)
+		return
 	match def.id:
 		"monitor":
 			_build_monitor(def)
@@ -178,6 +181,39 @@ func _build_generic_primitive(def: ItemDef) -> void:
 			box.size = def.size
 			mesh_instance.mesh = box
 	mesh_instance.set_surface_override_material(0, _material)
+
+## A custom-image item ("poster") gets a wooden frame border around its
+## canvas instead of a bare textured quad, so it reads as an actual picture
+## frame hanging in the room rather than a floating photo.
+func _build_picture_frame(def: ItemDef) -> void:
+	var half := def.size * 0.5
+	var frame_thickness: float = def.size.x * 0.08
+	var frame_depth: float = def.size.z
+
+	var canvas := _make_part(BoxMesh.new())
+	(canvas.mesh as BoxMesh).size = Vector3(def.size.x - frame_thickness * 2.0, def.size.y - frame_thickness * 2.0, frame_depth * 0.4)
+	canvas.set_surface_override_material(0, _material)
+
+	var frame_mat := _make_accent_material(Color(0.35, 0.24, 0.14))
+	var top := _make_part(BoxMesh.new())
+	(top.mesh as BoxMesh).size = Vector3(def.size.x, frame_thickness, frame_depth)
+	top.position = Vector3(0, half.y - frame_thickness * 0.5, 0)
+	top.set_surface_override_material(0, frame_mat)
+
+	var bottom := _make_part(BoxMesh.new())
+	(bottom.mesh as BoxMesh).size = Vector3(def.size.x, frame_thickness, frame_depth)
+	bottom.position = Vector3(0, -half.y + frame_thickness * 0.5, 0)
+	bottom.set_surface_override_material(0, frame_mat)
+
+	var left := _make_part(BoxMesh.new())
+	(left.mesh as BoxMesh).size = Vector3(frame_thickness, def.size.y - frame_thickness * 2.0, frame_depth)
+	left.position = Vector3(-half.x + frame_thickness * 0.5, 0, 0)
+	left.set_surface_override_material(0, frame_mat)
+
+	var right := _make_part(BoxMesh.new())
+	(right.mesh as BoxMesh).size = Vector3(frame_thickness, def.size.y - frame_thickness * 2.0, frame_depth)
+	right.position = Vector3(half.x - frame_thickness * 0.5, 0, 0)
+	right.set_surface_override_material(0, frame_mat)
 
 func _make_part(mesh: Mesh) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

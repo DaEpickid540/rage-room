@@ -19,9 +19,9 @@ var combo := 0
 var _combo_timer: Timer
 
 const COMBO_WINDOW := 2.5
-const TOOL_ORDER := ["bat", "flamethrower", "dynamite"]
-const TOOL_LABELS := {"bat": "Bat [1]", "flamethrower": "Flamethrower [2]", "dynamite": "Dynamite [3]"}
-const TOOL_COLORS := {"bat": Color(0.72, 0.52, 0.28), "flamethrower": Color(1.0, 0.5, 0.15), "dynamite": Color(0.8, 0.15, 0.15)}
+const TOOL_ORDER := ["sledgehammer", "flamethrower", "blade"]
+const TOOL_LABELS := {"sledgehammer": "Sledgehammer [1]", "flamethrower": "Flamethrower [2]", "blade": "Blade [3]"}
+const TOOL_COLORS := {"sledgehammer": Color(0.42, 0.28, 0.15), "flamethrower": Color(1.0, 0.5, 0.15), "blade": Color(0.82, 0.84, 0.87)}
 
 func _ready() -> void:
 	_build_sidebar()
@@ -76,6 +76,13 @@ func _build_sidebar() -> void:
 	import_button.text = "+ Import Custom Image"
 	import_button.pressed.connect(func(): image_importer.start_import())
 	layout.add_child(import_button)
+
+	var import_hint := Label.new()
+	import_hint.text = "Or drag an image file onto the window."
+	import_hint.modulate = Color(1, 1, 1, 0.5)
+	import_hint.add_theme_font_size_override("font_size", 12)
+	import_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	layout.add_child(import_hint)
 
 	layout.add_child(HSeparator.new())
 
@@ -179,7 +186,7 @@ func _build_status_label() -> void:
 	status_label.offset_bottom = -8
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status_label.modulate = Color(1, 1, 1, 0.55)
-	status_label.text = "WASD move   Mouse look   Click: use tool   1/2/3: tools   E: items   R: reset   L: dark room"
+	status_label.text = "WASD move   Mouse look   Click: use tool   1/2/3 or scroll: tools   E: items   R: reset   L: dark room"
 	add_child(status_label)
 
 func _build_score_label() -> void:

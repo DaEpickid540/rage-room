@@ -1,33 +1,50 @@
 # Rage Room
 
-A first-person physics playground: drop objects into a plain tiled room and
-destroy them with a baseball bat, a flamethrower, or dynamite. Built in
-Godot 4.
+A first-person physics playground: a tiled room already scattered with
+smashable furniture (TVs, vases, chairs, boxes, bottles, a computer monitor,
+and more), which you destroy with a sledgehammer, a flamethrower, or a
+blade. Built in Godot 4.
 
-> **Status:** freshly scaffolded. It has been written carefully against the
-> Godot 4.3 API but has **not** been run in the actual Godot editor -- this
-> was built in a headless environment with no Godot binary available. Open
-> it in Godot 4.3+ and check the Output panel for errors before assuming
-> anything works. See "Known unknowns" below for the specific things most
-> likely to need a tweak.
+> **Status:** actively developed and deployed (live at rage-room.web.app).
+> The weapon set and picture-frame scene were most recently verified with a
+> headless `godot --headless --quit-after 60` run (no script/parse errors,
+> full scene tree loads) rather than a full interactive playtest -- open it
+> in the editor and press Play to confirm feel/balance before assuming
+> everything is tuned right. See "Known unknowns" below for anything still
+> unverified.
 
 ## What's here
 
 - A room (floor, four walls, ceiling) with a procedural tile/grout shader --
   no imported textures needed (`shaders/tile.gdshader`, `scripts/room.gd`).
-- A left sidebar listing destructible items; click one to drop it into the
-  room. All geometry is procedural primitives (boxes/cylinders/spheres), so
-  there's nothing to license -- see `CREDITS.md`.
-- A Minecraft-style hotbar (bottom center) for switching between the three
-  tools. Number keys 1/2/3 also work.
+  A curated set of items spawns scattered across the floor on load
+  (`scripts/main.gd: INITIAL_SCATTER_IDS`), so there's something to break
+  the moment you walk in.
+- A left sidebar listing every destructible item; click one to drop more of
+  it into the room. All geometry is procedural primitives
+  (boxes/cylinders/spheres), so there's nothing to license -- see
+  `CREDITS.md`.
+- Three weapons, switched via a Minecraft-style hotbar (bottom center),
+  number keys 1/2/3, or the scroll wheel:
+  1. **Sledgehammer** -- slow heavy overhead swing, massive knockback,
+     breaks most things in one hit (`scripts/tools/sledgehammer_tool.gd`).
+  2. **Flamethrower** -- continuous stream while held; ignites anything in
+     its cone and keeps burning/spreading on its own
+     (`scripts/tools/flamethrower_tool.gd`).
+  3. **Blade** -- fast alternating slices, light damage/knockback but a
+     short cooldown rewards rapid clicking (`scripts/tools/blade_tool.gd`).
 - Real(-ish) physics: every object is a `RigidBody3D` with per-item mass,
-  friction and bounce; hits apply impulses at the point of contact, dynamite
-  applies radial falloff, debris chunks fly off and fade out.
-- Custom image import: the "+ Import Custom Image" sidebar button lets you
-  pick a PNG/JPG/WEBP/BMP and spawns it as a flat, destructible "poster"
-  textured with your image. Works differently on desktop (native file
-  dialog) vs. a web export (browser file picker via `JavaScriptBridge`) --
-  see `scripts/ui/image_importer.gd`.
+  friction and bounce; hits apply impulses at the point of contact, debris
+  chunks fly off and fade out, and screen shake scales with hit strength.
+- Custom image import: the "+ Import Custom Image" sidebar button (or
+  dragging an image file onto the window, on desktop) lets you pick a
+  PNG/JPG/WEBP/BMP and spawns it as a destructible picture frame -- a
+  wooden border around a canvas textured with your image. Works differently
+  on desktop (native file dialog / OS drag-and-drop) vs. a web export
+  (browser file picker via `JavaScriptBridge`) -- see
+  `scripts/ui/image_importer.gd`.
+- Procedurally synthesized sound effects (hits, breaks, fire, footsteps,
+  spawn) -- no imported audio files, see `scripts/autoload/sfx.gd`.
 
 ## Controls
 
@@ -37,7 +54,7 @@ Godot 4.
 | Look | Mouse |
 | Jump | Space |
 | Use equipped tool | Left click (hold for flamethrower) |
-| Switch tool | 1 / 2 / 3, or click the hotbar |
+| Switch tool | 1 / 2 / 3, scroll wheel, or click the hotbar |
 | Open/close item sidebar | E (or Esc) |
 | Reset room (clear everything) | R |
 
@@ -105,17 +122,14 @@ could not be executed in this environment:
 - The web-export image-import path (`ImageImporter._start_web_import`,
   using `JavaScriptBridge`) can only really be exercised in a browser after
   a Web export -- the desktop `FileDialog` path is much lower-risk.
-- Particle-based fire/explosion effects assume `GPUParticles3D` works under
-  the `gl_compatibility` renderer (true as of Godot 4.3). On an older 4.x
+- Particle-based fire effects assume `GPUParticles3D` works under the
+  `gl_compatibility` renderer (true as of Godot 4.3). On an older 4.x
   editor, particles may simply not render.
-- No audio yet (hits/breaks/explosions are silent). Would be a good next
-  addition -- either procedural `AudioStreamGenerator` beeps/thuds or a
-  small set of CC0 SFX (credit them in `CREDITS.md` if you do).
 
 ## Project layout
 
 ```
-scenes/            Main.tscn, Room.tscn, player/, objects/, tools/, ui/
+scenes/            RageRoom.tscn (main scene), Room.tscn, player/, objects/, tools/, ui/
 scripts/           gameplay code (mirrors scenes/)
 scripts/autoload/  GameEvents (signal bus), ItemDatabase, InputSetup
 shaders/           tile.gdshader (procedural floor/wall tiling)
