@@ -11,8 +11,8 @@ const firebaseConfig = {
   projectId: "game-suite-5d189",
   storageBucket: "game-suite-5d189.firebasestorage.app",
   messagingSenderId: "130023825617",
-  appId: "1:130023825617:web:a80707bcdc506f41cd25f0",
-  measurementId: "G-Q7RMZ6Y6J3"
+  appId: "1:130023825617:web:1021639b84c2d05ccd25f0",
+  measurementId: "G-PCBFPE5PZF"
 };
 
 const app = initializeApp(firebaseConfig);
