@@ -84,10 +84,24 @@ func _build_sidebar() -> void:
 	reset_button.pressed.connect(func(): Events.reset_room_requested.emit())
 	layout.add_child(reset_button)
 
+## Grouped by category, in catalogue order -- a flat list of nearly forty props
+## is a wall of identical buttons to scroll through.
 func _refresh_item_list() -> void:
 	for child in item_list_box.get_children():
 		child.queue_free()
+	var current_category := ""
 	for def in Items.all_items():
+		if def.category != current_category:
+			current_category = def.category
+			var header := Label.new()
+			header.text = current_category.to_upper()
+			header.add_theme_font_size_override("font_size", 11)
+			header.modulate = Color(1, 0.85, 0.4, 0.75)
+			if item_list_box.get_child_count() > 0:
+				var spacer := Control.new()
+				spacer.custom_minimum_size = Vector2(0, 6)
+				item_list_box.add_child(spacer)
+			item_list_box.add_child(header)
 		var button := Button.new()
 		button.text = def.display_name
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT

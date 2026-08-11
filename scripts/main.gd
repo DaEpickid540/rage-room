@@ -14,8 +14,11 @@ func _ready() -> void:
 
 func _on_spawn_item_requested(def: ItemDef) -> void:
 	var obj: Destructible = DESTRUCTIBLE_SCENE.instantiate()
+	obj.debris_parent = room.spawned_debris
 	room.spawned_objects.add_child(obj)
-	obj.global_position = room.room_center_above_floor()
+	# Drop height comes from the prop's own bounds -- a 1.6m bookshelf and a
+	# wine glass can't share one fixed spawn height.
+	obj.global_position = room.room_center_above_floor(def.spawn_height())
 	obj.setup(def)
 
 func _on_reset_room_requested() -> void:
