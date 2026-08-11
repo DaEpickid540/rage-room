@@ -22,6 +22,8 @@ func held_use(_delta: float, _is_pressed: bool) -> void:
 	pass
 
 ## Shared helper: find every physics body overlapping a sphere in world space.
+## Props are built from many collision shapes, so a single body comes back once
+## per overlapping shape -- deduplicate or a bat swing lands five times at once.
 func _find_bodies_in_sphere(world_pos: Vector3, radius: float) -> Array:
 	var space_state := get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -31,10 +33,10 @@ func _find_bodies_in_sphere(world_pos: Vector3, radius: float) -> Array:
 	params.transform = Transform3D(Basis(), world_pos)
 	params.collide_with_bodies = true
 	params.collide_with_areas = false
-	var results := space_state.intersect_shape(params, 32)
+	var results := space_state.intersect_shape(params, 64)
 	var out := []
 	for r in results:
 		var collider = r.get("collider")
-		if collider and is_instance_valid(collider):
+		if collider and is_instance_valid(collider) and not out.has(collider):
 			out.append(collider)
 	return out

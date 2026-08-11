@@ -4,25 +4,38 @@ A first-person physics playground: drop objects into a plain tiled room and
 destroy them with a baseball bat, a flamethrower, or dynamite. Built in
 Godot 4.
 
-> **Status:** freshly scaffolded. It has been written carefully against the
-> Godot 4.3 API but has **not** been run in the actual Godot editor -- this
-> was built in a headless environment with no Godot binary available. Open
-> it in Godot 4.3+ and check the Output panel for errors before assuming
-> anything works. See "Known unknowns" below for the specific things most
-> likely to need a tweak.
+> **Status:** the asset/destruction system has been exercised against a real
+> engine (Godot 4.6.3, headless and with the GL Compatibility renderer): all
+> 38 props build, spawn through the normal signal path, burn, shatter and
+> clear on reset with no errors or warnings, and the props were rendered to
+> screenshots to check they look right. It has **not** been opened in the
+> Godot 4.3 editor specifically, and nobody has played it with a mouse and
+> keyboard yet -- movement, tool feel and the web export are still unverified.
+> See "Known unknowns" below.
 
 ## What's here
 
 - A room (floor, four walls, ceiling) with a procedural tile/grout shader --
   no imported textures needed (`shaders/tile.gdshader`, `scripts/room.gd`).
-- A left sidebar listing destructible items; click one to drop it into the
-  room. All geometry is procedural primitives (boxes/cylinders/spheres), so
-  there's nothing to license -- see `CREDITS.md`.
+- A left sidebar listing 38 destructible props grouped by category (crates,
+  furniture, electronics, appliances, glassware, food, novelty); click one to
+  drop it into the room. Every prop is assembled at runtime from a list of
+  primitives with offsets, rotations and colours -- a chair has legs and a
+  slatted back, a guitar has a soundhole and strings -- so there's still
+  nothing to license (see `CREDITS.md`). Add new ones by appending to
+  `scripts/autoload/item_database.gd`; nothing else needs to change.
 - A Minecraft-style hotbar (bottom center) for switching between the three
   tools. Number keys 1/2/3 also work.
 - Real(-ish) physics: every object is a `RigidBody3D` with per-item mass,
   friction and bounce; hits apply impulses at the point of contact, dynamite
-  applies radial falloff, debris chunks fly off and fade out.
+  applies radial falloff, debris flies off and fades out.
+- Material-driven destruction: each prop declares what it's made of
+  (`MaterialProfile.Kind`), and that decides how it comes apart. Glass throws
+  a lot of thin translucent slivers, wood throws a few long splinters, metal
+  throws heavy chunks. Every fragment is a freshly generated irregular solid
+  (`scripts/objects/debris_mesh.gd`), coloured from the parts the prop was
+  actually built out of, and props that mix materials -- a CRT, a microwave --
+  spray a mix. A global fragment budget keeps a dynamited room playable.
 - Custom image import: the "+ Import Custom Image" sidebar button lets you
   pick a PNG/JPG/WEBP/BMP and spawns it as a flat, destructible "poster"
   textured with your image. Works differently on desktop (native file
@@ -105,9 +118,10 @@ could not be executed in this environment:
 - The web-export image-import path (`ImageImporter._start_web_import`,
   using `JavaScriptBridge`) can only really be exercised in a browser after
   a Web export -- the desktop `FileDialog` path is much lower-risk.
-- Particle-based fire/explosion effects assume `GPUParticles3D` works under
-  the `gl_compatibility` renderer (true as of Godot 4.3). On an older 4.x
-  editor, particles may simply not render.
+- Particle effects (fire, explosions, the dust puff on a break) need
+  `GPUParticles3D` under the `gl_compatibility` renderer. Confirmed working on
+  4.6.3; documented as working from 4.3, but on an older 4.x they may simply
+  not render.
 - No audio yet (hits/breaks/explosions are silent). Would be a good next
   addition -- either procedural `AudioStreamGenerator` beeps/thuds or a
   small set of CC0 SFX (credit them in `CREDITS.md` if you do).
@@ -117,7 +131,14 @@ could not be executed in this environment:
 ```
 scenes/            Main.tscn, Room.tscn, player/, objects/, tools/, ui/
 scripts/           gameplay code (mirrors scenes/)
-scripts/autoload/  GameEvents (signal bus), ItemDatabase, InputSetup
+scripts/autoload/  GameEvents (signal bus), ItemDatabase (the prop catalogue),
+                   InputSetup
+scripts/item_def.gd, part_def.gd, material_profile.gd
+                   the asset model: an ItemDef is a list of PartDefs plus a
+                   MaterialProfile.Kind saying how it breaks
+scripts/objects/   part_builder.gd (PartDef -> mesh/shape/material, cached),
+                   debris_mesh.gd (irregular fragment generator),
+                   destructible.gd, debris_chunk.gd
 shaders/           tile.gdshader (procedural floor/wall tiling)
 web/               firebase-init.js, injected into the exported index.html
 .github/workflows/ deploy.yml (Godot export + Firebase Hosting deploy)

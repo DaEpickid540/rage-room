@@ -86,11 +86,15 @@ func _explode() -> void:
 	params.transform = Transform3D(Basis(), global_position)
 	params.collide_with_bodies = true
 	params.collide_with_areas = false
-	var results := space_state.intersect_shape(params, 32)
+	# 128, and a seen-set: props are many-shape bodies now, so one object can
+	# fill several result slots and would otherwise take the blast repeatedly.
+	var results := space_state.intersect_shape(params, 128)
+	var hit: Array = []
 	for r in results:
 		var collider = r.get("collider")
-		if collider == self or not is_instance_valid(collider):
+		if collider == self or not is_instance_valid(collider) or hit.has(collider):
 			continue
+		hit.append(collider)
 		var to_target: Vector3 = collider.global_position - global_position
 		var dist := to_target.length()
 		var falloff: float = clamp(1.0 - dist / EXPLOSION_RADIUS, 0.0, 1.0)
