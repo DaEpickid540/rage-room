@@ -28,6 +28,9 @@ var max_health: float = 100.0
 var health: float = 100.0
 var is_burning: bool = false
 
+var _item_def: ItemDef
+var _last_hit_dir := Vector3.ZERO
+
 var _material: StandardMaterial3D
 var _burn_timer: Timer
 
@@ -73,6 +76,8 @@ func setup(def: ItemDef) -> void:
 	max_health = def.health
 	health = def.health
 	mass = def.mass
+	_item_def = def
+	_last_hit_dir = Vector3.ZERO
 
 	var phys_mat := PhysicsMaterial.new()
 	phys_mat.friction = def.friction
@@ -158,6 +163,20 @@ func _build_visual(def: ItemDef) -> void:
 			_build_piggy_bank(def)
 		"toaster":
 			_build_toaster(def)
+		"crate":
+			_build_crate(def)
+		"cardboard_box":
+			_build_cardboard_box(def)
+		"watermelon":
+			_build_watermelon(def)
+		"pumpkin":
+			_build_pumpkin(def)
+		"pinata":
+			_build_pinata(def)
+		"boombox":
+			_build_boombox(def)
+		"gumball_machine":
+			_build_gumball_machine(def)
 		_:
 			_build_generic_primitive(def)
 
@@ -637,6 +656,287 @@ func _build_toaster(def: ItemDef) -> void:
 	lever.position = Vector3(half.x + 0.005, -half.y * 0.3, 0)
 	lever.set_surface_override_material(0, _make_accent_material(Color(0.15, 0.15, 0.16)))
 
+func _build_crate(def: ItemDef) -> void:
+	var half := def.size * 0.5
+	var body := _make_part(BoxMesh.new())
+	(body.mesh as BoxMesh).size = def.size
+	body.set_surface_override_material(0, _material)
+
+	var edge_mat := _make_accent_material(def.color.darkened(0.35))
+	var edge_t: float = def.size.x * 0.12
+	for x_sign in [-1.0, 1.0]:
+		for z_sign in [-1.0, 1.0]:
+			var post := _make_part(BoxMesh.new())
+			(post.mesh as BoxMesh).size = Vector3(edge_t, def.size.y, edge_t)
+			post.position = Vector3(x_sign * (half.x - edge_t * 0.5), 0, z_sign * (half.z - edge_t * 0.5))
+			post.set_surface_override_material(0, edge_mat)
+
+	for y_sign in [-1.0, 1.0]:
+		var rail_y := y_sign * (half.y - edge_t * 0.5)
+		for z_sign in [-1.0, 1.0]:
+			var rail_x := _make_part(BoxMesh.new())
+			(rail_x.mesh as BoxMesh).size = Vector3(def.size.x - edge_t * 2.0, edge_t, edge_t)
+			rail_x.position = Vector3(0, rail_y, z_sign * (half.z - edge_t * 0.5))
+			rail_x.set_surface_override_material(0, edge_mat)
+		for x_sign in [-1.0, 1.0]:
+			var rail_z := _make_part(BoxMesh.new())
+			(rail_z.mesh as BoxMesh).size = Vector3(edge_t, edge_t, def.size.z - edge_t * 2.0)
+			rail_z.position = Vector3(x_sign * (half.x - edge_t * 0.5), rail_y, 0)
+			rail_z.set_surface_override_material(0, edge_mat)
+
+	# Diagonal cross planks on the front and back faces
+	var plank_len: float = Vector2(def.size.x, def.size.y).length() * 0.92
+	for z_sign in [-1.0, 1.0]:
+		for tilt in [-1.0, 1.0]:
+			var plank := _make_part(BoxMesh.new())
+			(plank.mesh as BoxMesh).size = Vector3(plank_len, edge_t * 0.7, 0.02)
+			plank.position = Vector3(0, 0, z_sign * (half.z + 0.005))
+			plank.rotation.z = tilt * deg_to_rad(38.0)
+			plank.set_surface_override_material(0, edge_mat)
+
+func _build_cardboard_box(def: ItemDef) -> void:
+	var half := def.size * 0.5
+	var body := _make_part(BoxMesh.new())
+	(body.mesh as BoxMesh).size = def.size
+	body.set_surface_override_material(0, _material)
+
+	# Top flaps splayed slightly open instead of a sealed flat lid
+	var flap_mat := _make_accent_material(def.color.darkened(0.08))
+	for x_sign in [-1.0, 1.0]:
+		var flap := _make_part(BoxMesh.new())
+		(flap.mesh as BoxMesh).size = Vector3(def.size.x * 0.52, 0.02, def.size.z)
+		flap.position = Vector3(x_sign * half.x * 0.5, half.y + 0.01, 0)
+		flap.rotation.z = x_sign * deg_to_rad(14.0)
+		flap.set_surface_override_material(0, flap_mat)
+
+	# Packing tape running over the top and down the front and back faces
+	var tape_mat := _make_accent_material(Color(0.82, 0.78, 0.6))
+	var tape_top := _make_part(BoxMesh.new())
+	(tape_top.mesh as BoxMesh).size = Vector3(def.size.x * 0.16, 0.02, def.size.z * 1.02)
+	tape_top.position = Vector3(0, half.y + 0.015, 0)
+	tape_top.set_surface_override_material(0, tape_mat)
+	for z_sign in [-1.0, 1.0]:
+		var tape_side := _make_part(BoxMesh.new())
+		(tape_side.mesh as BoxMesh).size = Vector3(def.size.x * 0.16, def.size.y, 0.01)
+		tape_side.position = Vector3(0, 0, z_sign * (half.z + 0.005))
+		tape_side.set_surface_override_material(0, tape_mat)
+
+func _build_watermelon(def: ItemDef) -> void:
+	var half := def.size * 0.5
+	var body := _make_part(SphereMesh.new())
+	var body_sph := body.mesh as SphereMesh
+	body_sph.radius = half.x
+	body_sph.height = def.size.y
+	body.set_surface_override_material(0, _material)
+
+	# Dark stripes as thin torus rings standing upright around the fruit --
+	# each ring is a great circle through the poles, fanned out on Y.
+	var stripe_mat := _make_accent_material(Color(0.07, 0.3, 0.11))
+	for i in range(4):
+		var stripe := _make_part(TorusMesh.new())
+		var torus := stripe.mesh as TorusMesh
+		torus.inner_radius = half.x * 0.96
+		torus.outer_radius = half.x * 1.06
+		stripe.rotation = Vector3(0.0, deg_to_rad(45.0 * i), deg_to_rad(90.0))
+		stripe.set_surface_override_material(0, stripe_mat)
+
+	var stem_h: float = def.size.y * 0.1
+	var stem := _make_part(CylinderMesh.new())
+	var stem_cyl := stem.mesh as CylinderMesh
+	stem_cyl.top_radius = half.x * 0.05
+	stem_cyl.bottom_radius = half.x * 0.07
+	stem_cyl.height = stem_h
+	stem.position = Vector3(0, half.y + stem_h * 0.4, 0)
+	stem.set_surface_override_material(0, _make_accent_material(Color(0.32, 0.24, 0.1)))
+
+func _build_pumpkin(def: ItemDef) -> void:
+	var half := def.size * 0.5
+
+	# Body built from overlapping flattened spheres arranged in a ring so it
+	# reads as a ribbed pumpkin rather than a plain ball. Lobes are squashed
+	# vertically to half.y so the silhouette matches the collision sphere's
+	# actual resting height (see _build_collision_shape).
+	var lobe_count := 6
+	var lobe_mat := _make_accent_material(def.color.darkened(0.12))
+	for i in range(lobe_count):
+		var angle := TAU * float(i) / float(lobe_count)
+		var lobe := _make_part(SphereMesh.new())
+		var lobe_sph := lobe.mesh as SphereMesh
+		lobe_sph.radius = half.x
+		lobe_sph.height = half.x * 2.0
+		lobe.scale = Vector3(0.45, half.y / half.x, 1.0)
+		lobe.rotation.y = -angle
+		lobe.position = Vector3(cos(angle) * half.x * 0.55, 0, sin(angle) * half.x * 0.55)
+		lobe.set_surface_override_material(0, lobe_mat)
+
+	var core := _make_part(SphereMesh.new())
+	var core_sph := core.mesh as SphereMesh
+	core_sph.radius = half.x
+	core_sph.height = half.x * 2.0
+	core.scale = Vector3(0.72, half.y / half.x, 0.72)
+	core.set_surface_override_material(0, _material)
+
+	var stem_h: float = def.size.y * 0.22
+	var stem := _make_part(CylinderMesh.new())
+	var stem_cyl := stem.mesh as CylinderMesh
+	stem_cyl.top_radius = half.x * 0.06
+	stem_cyl.bottom_radius = half.x * 0.09
+	stem_cyl.height = stem_h
+	stem.rotation.z = deg_to_rad(15.0)
+	stem.position = Vector3(-stem_h * 0.13, half.y + stem_h * 0.35, 0)
+	stem.set_surface_override_material(0, _make_accent_material(Color(0.28, 0.2, 0.09)))
+
+func _build_pinata(def: ItemDef) -> void:
+	var half := def.size * 0.5
+	var body := _make_part(SphereMesh.new())
+	var body_sph := body.mesh as SphereMesh
+	body_sph.radius = half.x
+	body_sph.height = def.size.y
+	body.set_surface_override_material(0, _material)
+
+	# Crepe-paper fringe: bright colored bands wrapped around the body,
+	# each following the sphere's cross-section radius at its height.
+	var palette := [Color(0.95, 0.85, 0.2), Color(0.2, 0.6, 0.9), Color(0.9, 0.35, 0.15), Color(0.35, 0.75, 0.35), Color(0.65, 0.3, 0.8)]
+	var layer_count := 5
+	for i in range(layer_count):
+		var t := (float(i) + 0.5) / float(layer_count)
+		var y := half.y - def.size.y * t
+		var ring_r: float = sqrt(maxf(1.0 - pow(y / half.y, 2.0), 0.0)) * half.x
+		var layer := _make_part(CylinderMesh.new())
+		var cyl := layer.mesh as CylinderMesh
+		cyl.top_radius = ring_r * 1.08
+		cyl.bottom_radius = ring_r * 1.08
+		cyl.height = def.size.y / float(layer_count) * 0.6
+		layer.position = Vector3(0, y, 0)
+		layer.set_surface_override_material(0, _make_accent_material(palette[i % palette.size()]))
+
+	# Cone ears poking above the fringe -- decorative geometry that pokes
+	# past the collision sphere, same deal as the mug handle.
+	var ear_mat := _make_accent_material(Color(0.9, 0.85, 0.75))
+	for x_sign in [-1.0, 1.0]:
+		var ear := _make_part(CylinderMesh.new())
+		var ear_cyl := ear.mesh as CylinderMesh
+		ear_cyl.top_radius = 0.0
+		ear_cyl.bottom_radius = half.x * 0.18
+		ear_cyl.height = def.size.y * 0.28
+		ear.position = Vector3(x_sign * half.x * 0.42, half.y + def.size.y * 0.08, 0)
+		ear.set_surface_override_material(0, ear_mat)
+
+func _build_boombox(def: ItemDef) -> void:
+	var half := def.size * 0.5
+	var body := _make_part(BoxMesh.new())
+	(body.mesh as BoxMesh).size = def.size
+	body.set_surface_override_material(0, _material)
+
+	# Twin speakers recessed into the front face
+	var speaker_mat := _make_accent_material(def.color.darkened(0.45))
+	for x_sign in [-1.0, 1.0]:
+		var speaker := _make_part(CylinderMesh.new())
+		var speaker_cyl := speaker.mesh as CylinderMesh
+		speaker_cyl.top_radius = half.y * 0.62
+		speaker_cyl.bottom_radius = half.y * 0.62
+		speaker_cyl.height = 0.02
+		speaker.rotation.x = deg_to_rad(90.0)
+		speaker.position = Vector3(x_sign * def.size.x * 0.27, 0, -half.z - 0.005)
+		speaker.set_surface_override_material(0, speaker_mat)
+
+	# Cassette deck panel between the speakers
+	var deck := _make_part(BoxMesh.new())
+	(deck.mesh as BoxMesh).size = Vector3(def.size.x * 0.34, def.size.y * 0.5, 0.02)
+	deck.position = Vector3(0, -def.size.y * 0.05, -half.z - 0.005)
+	deck.set_surface_override_material(0, _make_accent_material(Color(0.78, 0.74, 0.58)))
+
+	# Carrying handle arcing over the top
+	var handle_mat := _make_accent_material(def.color.darkened(0.25))
+	for x_sign in [-1.0, 1.0]:
+		var post := _make_part(BoxMesh.new())
+		(post.mesh as BoxMesh).size = Vector3(0.03, def.size.y * 0.26, def.size.z * 0.14)
+		post.position = Vector3(x_sign * (half.x - 0.02), half.y + def.size.y * 0.13, 0)
+		post.set_surface_override_material(0, handle_mat)
+	var bar := _make_part(CylinderMesh.new())
+	var bar_cyl := bar.mesh as CylinderMesh
+	bar_cyl.top_radius = 0.018
+	bar_cyl.bottom_radius = 0.018
+	bar_cyl.height = def.size.x * 0.92
+	bar.rotation.z = deg_to_rad(90.0)
+	bar.position = Vector3(0, half.y + def.size.y * 0.26, 0)
+	bar.set_surface_override_material(0, handle_mat)
+
+	# Telescoping antenna leaning off one corner (decorative, pokes past the
+	# collision box just like the mug handle does).
+	var antenna_h: float = def.size.y * 1.5
+	var antenna := _make_part(CylinderMesh.new())
+	var antenna_cyl := antenna.mesh as CylinderMesh
+	antenna_cyl.top_radius = 0.006
+	antenna_cyl.bottom_radius = 0.009
+	antenna_cyl.height = antenna_h
+	antenna.rotation.z = deg_to_rad(-18.0)
+	antenna.position = Vector3(half.x * 0.72, half.y + antenna_h * 0.46, half.z * 0.3)
+	antenna.set_surface_override_material(0, _make_accent_material(Color(0.55, 0.55, 0.6)))
+
+## Classic red gumball machine: squat base, transparent glass globe with
+## brightly colored gumballs piled inside it, domed cap, plus a dispenser
+## flap and tilted coin slot on the front of the base.
+func _build_gumball_machine(def: ItemDef) -> void:
+	var half := def.size * 0.5
+
+	var base_h: float = def.size.y * 0.36
+	var base := _make_part(CylinderMesh.new())
+	var base_cyl := base.mesh as CylinderMesh
+	base_cyl.top_radius = half.x * 0.92
+	base_cyl.bottom_radius = half.x * 0.98
+	base_cyl.height = base_h
+	base.position = Vector3(0, -half.y + base_h * 0.5, 0)
+	base.set_surface_override_material(0, _material)
+
+	# Glass globe bulging out of the base top -- see-through so the gumballs
+	# below read through it.
+	var glass_mat := _make_accent_material(Color(0.75, 0.9, 0.95, 0.38))
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.roughness = 0.15
+	glass_mat.metallic = 0.1
+	var dome_r: float = half.x * 0.88
+	var dome_y: float = -half.y + base_h + dome_r * 0.85
+	var dome := _make_part(SphereMesh.new())
+	var dome_sph := dome.mesh as SphereMesh
+	dome_sph.radius = dome_r
+	dome_sph.height = dome_r * 2.0
+	dome.position = Vector3(0, dome_y, 0)
+	dome.set_surface_override_material(0, glass_mat)
+
+	# Decorative gumballs clustered in the bottom of the globe; they stay
+	# inside the collision volume so they never poke out.
+	var gumball_palette := [Color(0.95, 0.3, 0.3), Color(0.3, 0.6, 0.95), Color(0.95, 0.8, 0.25), Color(0.4, 0.8, 0.4), Color(0.9, 0.5, 0.85)]
+	for offset in [Vector3(-0.05, 0.0, -0.04), Vector3(0.05, 0.0, -0.04), Vector3(0.0, 0.0, 0.06), Vector3(-0.03, 0.05, 0.02), Vector3(0.04, 0.05, 0.03), Vector3(0.0, 0.09, -0.01)]:
+		var ball := _make_part(SphereMesh.new())
+		var ball_sph := ball.mesh as SphereMesh
+		ball_sph.radius = dome_r * 0.28
+		ball_sph.height = dome_r * 0.56
+		ball.position = Vector3(0, dome_y, 0) + offset
+		ball.set_surface_override_material(0, _make_accent_material(gumball_palette.pick_random()))
+
+	# Red cap sealing the top of the globe.
+	var cap_h: float = def.size.y * 0.07
+	var cap := _make_part(CylinderMesh.new())
+	var cap_cyl := cap.mesh as CylinderMesh
+	cap_cyl.top_radius = dome_r * 0.32
+	cap_cyl.bottom_radius = dome_r * 0.42
+	cap_cyl.height = cap_h
+	cap.position = Vector3(0, dome_y + dome_r * 0.85 + cap_h * 0.4, 0)
+	cap.set_surface_override_material(0, _make_accent_material(_material.albedo_color.darkened(0.1)))
+
+	# Dispenser flap and coin slot on the base front.
+	var flap := _make_part(BoxMesh.new())
+	(flap.mesh as BoxMesh).size = Vector3(half.x * 0.8, base_h * 0.4, 0.02)
+	flap.position = Vector3(0, -half.y + base_h * 0.5, -half.z - 0.005)
+	flap.set_surface_override_material(0, _make_accent_material(Color(0.12, 0.1, 0.1)))
+
+	var slot := _make_part(BoxMesh.new())
+	(slot.mesh as BoxMesh).size = Vector3(half.x * 0.22, 0.015, 0.012)
+	slot.position = Vector3(0, -half.y + base_h * 0.82, -half.x * 0.92)
+	slot.rotation.x = deg_to_rad(-20.0)
+	slot.set_surface_override_material(0, _make_accent_material(Color(0.12, 0.1, 0.1)))
+
 ## impulse is applied at the object's center of mass unless world_point is given.
 func apply_hit(damage: float, impulse: Vector3, world_point: Vector3 = Vector3.ZERO, has_point: bool = false) -> void:
 	if not is_inside_tree() or health <= 0.0:
@@ -644,6 +944,7 @@ func apply_hit(damage: float, impulse: Vector3, world_point: Vector3 = Vector3.Z
 	health = max(health - damage, 0.0)
 
 	if impulse.length_squared() > 0.0001:
+		_last_hit_dir = impulse.normalized()
 		if has_point:
 			apply_impulse(impulse, world_point - global_position)
 		else:
@@ -748,26 +1049,68 @@ func _destroy() -> void:
 	destroyed.emit(item_id)
 	queue_free()
 
+## Breaks the object into chunks that actually look like it cracked apart:
+## fragment sizes are derived from the item's bounding box, colors are sampled
+## from the real materials of its visual parts, and chunks launch mostly along
+## the direction of the last hit (plus spread) instead of pure random.
 func _spawn_debris() -> void:
 	var parent := get_parent()
 	if not parent:
 		return
-	var debris_color := _material.albedo_color if _material else Color(0.6, 0.6, 0.6)
-	var count := randi_range(DEBRIS_COUNT_MIN, DEBRIS_COUNT_MAX)
+	var palette := _collect_part_colors()
+	var obj_size := _item_def.size if _item_def else Vector3(0.5, 0.5, 0.5)
+	var half := obj_size * 0.5
+	var volume: float = obj_size.x * obj_size.y * obj_size.z
+	var count := clampi(int(volume * 40.0), DEBRIS_COUNT_MIN, DEBRIS_COUNT_MAX * 2)
+
+	# Chunks fly away from the face that was struck; fall back to a random
+	# horizontal direction for kills with no impact impulse (e.g. burning).
+	var push := _last_hit_dir
+	if push.length_squared() < 0.001:
+		push = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized()
+
 	for i in range(count):
 		var chunk := DEBRIS_SCENE.instantiate()
 		parent.add_child(chunk)
-		chunk.global_position = global_position + Vector3(
-			randf_range(-0.15, 0.15),
-			randf_range(0.0, 0.2),
-			randf_range(-0.15, 0.15)
+		chunk.global_position = global_position + push * half.length() * randf_range(0.2, 0.6) + Vector3(
+			randf_range(-half.x, half.x) * 0.5,
+			randf_range(0.0, half.y),
+			randf_range(-half.z, half.z) * 0.5
 		)
-		chunk.setup(debris_color)
-		chunk.apply_impulse(Vector3(
-			randf_range(-1.5, 1.5),
-			randf_range(1.5, 3.5),
-			randf_range(-1.5, 1.5)
-		) * (mass * 0.3 + 0.5))
+		chunk.setup(_fragment_size(half), palette.pick_random(), _fragment_shape())
+		chunk.rotation = Vector3(randf_range(0.0, TAU), randf_range(0.0, TAU), randf_range(0.0, TAU))
+		var spread := Vector3(randf_range(-1.0, 1.0), randf_range(0.4, 1.2), randf_range(-1.0, 1.0)).normalized()
+		chunk.apply_impulse((push * randf_range(0.7, 1.6) + spread * 0.6) * (mass * 0.25 + 0.4))
+
+## Samples the albedo color of every visible composite part so debris reuses
+## the object's actual palette instead of one flat fallback color.
+func _collect_part_colors() -> Array[Color]:
+	var colors: Array[Color] = []
+	for child in visual_root.get_children():
+		if child is MeshInstance3D:
+			var mat := child.get_surface_override_material(0)
+			if mat is StandardMaterial3D:
+				colors.append(mat.albedo_color)
+	if colors.is_empty():
+		colors.append(_material.albedo_color if _material else Color(0.6, 0.6, 0.6))
+	return colors
+
+## Random sub-rectangle of the object's bounds -- bigger objects shed bigger
+## chunks, and the mix of aspect ratios keeps the rubble from looking uniform.
+func _fragment_size(half: Vector3) -> Vector3:
+	return Vector3(
+		half.x * randf_range(0.35, 0.85),
+		half.y * randf_range(0.35, 0.85),
+		half.z * randf_range(0.35, 0.85)
+	)
+
+func _fragment_shape() -> int:
+	var roll := randf()
+	if roll < 0.55:
+		return DebrisChunk.Shape.BOX
+	if roll < 0.8:
+		return DebrisChunk.Shape.CYLINDER
+	return DebrisChunk.Shape.SPHERE
 
 func _make_fire_gradient() -> GradientTexture1D:
 	var gradient := Gradient.new()

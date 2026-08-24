@@ -21,3 +21,4 @@ node_modules/
 # OS/editor cruft
 .DS_Store
 *.swp
+.aider*

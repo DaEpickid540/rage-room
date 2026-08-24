@@ -4,6 +4,8 @@ extends RigidBody3D
 ## Small physics fragment spawned when a Destructible breaks. Fades out and
 ## frees itself after a few seconds so the room doesn't fill up with rubble.
 
+enum Shape { BOX, CYLINDER, SPHERE }
+
 const LIFETIME := 4.0
 const FADE_TIME := 1.0
 
@@ -14,15 +16,6 @@ var _material: StandardMaterial3D
 var _age := 0.0
 
 func _ready() -> void:
-	var size := randf_range(0.05, 0.12)
-	var box := BoxMesh.new()
-	box.size = Vector3(size, size, size)
-	mesh_instance.mesh = box
-
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(size, size, size)
-	collision_shape.shape = shape
-
 	mass = 0.2
 	var phys_mat := PhysicsMaterial.new()
 	phys_mat.friction = 0.9
@@ -37,7 +30,40 @@ func _ready() -> void:
 	var pop_tween := create_tween()
 	pop_tween.tween_property(mesh_instance, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func setup(color: Color) -> void:
+## Builds this chunk as a rough fragment of whatever broke: `size` is derived
+## from the parent object's bounding box, `color` is sampled from one of its
+## actual part materials, and `shape` varies so the rubble doesn't read as a
+## pile of identical cubes.
+func setup(size: Vector3, color: Color, shape: int = Shape.BOX) -> void:
+	var s := Vector3(maxf(size.x, 0.03), maxf(size.y, 0.03), maxf(size.z, 0.03))
+	match shape:
+		Shape.CYLINDER:
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = s.x * 0.5
+			cyl.bottom_radius = s.x * 0.5
+			cyl.height = s.y
+			mesh_instance.mesh = cyl
+			var cyl_shape := CylinderShape3D.new()
+			cyl_shape.radius = s.x * 0.5
+			cyl_shape.height = s.y
+			collision_shape.shape = cyl_shape
+		Shape.SPHERE:
+			var sph := SphereMesh.new()
+			sph.radius = s.x * 0.5
+			sph.height = s.x
+			mesh_instance.mesh = sph
+			var sph_shape := SphereShape3D.new()
+			sph_shape.radius = s.x * 0.5
+			collision_shape.shape = sph_shape
+		_:
+			var box := BoxMesh.new()
+			box.size = s
+			mesh_instance.mesh = box
+			var box_shape := BoxShape3D.new()
+			box_shape.size = s
+			collision_shape.shape = box_shape
+
+	mass = clampf(s.x * s.y * s.z * 60.0, 0.05, 1.2)
 	_material.albedo_color = color
 
 func _process(delta: float) -> void:

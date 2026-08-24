@@ -83,4 +83,8 @@ func _build_base_items() -> void:
 			Vector3(0.4, 0.32, 0.42), Color(0.95, 0.6, 0.7), 55.0, 3.0, 0.25, 0.7),
 		ItemDef.create("toaster", "Toaster", ItemDef.MeshType.BOX,
 			Vector3(0.35, 0.28, 0.22), Color(0.76, 0.76, 0.8), 60.0, 3.0, 0.1, 0.6),
+		ItemDef.create("boombox", "Boombox", ItemDef.MeshType.BOX,
+			Vector3(0.55, 0.32, 0.2), Color(0.16, 0.16, 0.18), 70.0, 7.0, 0.15, 0.7),
+		ItemDef.create("gumball_machine", "Gumball Machine", ItemDef.MeshType.CYLINDER,
+			Vector3(0.3, 0.55, 0.3), Color(0.85, 0.2, 0.18), 25.0, 4.0, 0.1, 0.5),
 	]
